@@ -25,7 +25,7 @@ from google.adk.events.event import Event
 from google.adk.events.request_input import RequestInput
 from google.adk.models import Gemini
 from google.adk.tools import AgentTool
-from google.adk.workflow import Workflow, START
+from google.adk.workflow import Workflow, START, DEFAULT_ROUTE
 from google.genai import types
 from pydantic import BaseModel, Field
 
@@ -220,12 +220,12 @@ edges = [
     (START, security_checkpoint),
     (security_checkpoint, {
         "SECURITY_EVENT": security_error_node,
-        "clear": orchestrator
+        DEFAULT_ROUTE: orchestrator
     }),
     (orchestrator, decision_router),
     (decision_router, {
         "needs_approval": hitl_check_node,
-        "auto_approved": final_response_node
+        DEFAULT_ROUTE: final_response_node
     }),
     (hitl_check_node, final_response_node)
 ]
