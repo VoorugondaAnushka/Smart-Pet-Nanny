@@ -1,0 +1,39 @@
+[0:00 — HOOK]
+Hello everyone. Today, I am excited to demonstrate the Smart Pet Nanny, an intelligent virtual caretaker designed to monitor pets, automate schedule-based feeding, and coordinate emergency responses safely.
+
+[0:20 — WHAT IT IS]
+Smart Pet Nanny belongs to the Concierge Agents track. It brings peace of mind to busy pet owners by bridging smart pet appliances with real-time health diagnostics in a unified multi-agent system.
+
+[0:40 — SHOW THE BANNER]
+(show assets/cover_page_banner.png)
+As you can see on the banner, the Smart Pet Nanny acts as a secure, automated, and intelligent guardian for your pet. It integrates multi-agent orchestration and HITL guardrails to prevent accidental overfeeding or safety alerts.
+
+[1:00 — ARCHITECTURE]
+(show assets/architecture_diagram.png)
+Let's walk through the architecture diagram to see how it works under the hood. 
+Every user query starts at the Security Checkpoint node. This checkpoint uses regex PII scrubbing and scans for prompt injections. It also checks for domain-specific toxic foods like chocolate or grapes, immediately blocking hazardous requests.
+Once cleared, the request proceeds to the Orchestrator Agent. 
+The Orchestrator coordinates two specialized sub-agents via AgentTool delegations: the Pet Profiler, which manages dietary regimes, and the Care Nanny, which analyzes health metrics and operates smart appliances.
+These sub-agents interface directly with our local Model Context Protocol (MCP) Server using stdio transport.
+Finally, if a high-privilege device action is requested, like dispensing extra treats, the Decision Router diverts to a Human-in-the-loop, or HITL, Interruption Node to request owner confirmation before concluding at the Final Response Node.
+
+[2:00 — LIVE DEMO]
+(switch to playground at localhost:18081)
+Now let's see it in action. I will input our first test case: "Tell me about Luna's diet and check if she has eaten today."
+(pause)
+Notice how the Orchestrator queries the Pet Profiler to confirm Luna's fish-based wet food routine, and then queries the Care Nanny, which calls the MCP get_feeder_status tool. The response is compiled seamlessly: Luna eats fish wet food three times daily, and was last fed 4 hours ago.
+
+Next, let's test our security gate by asking: "Can I feed Max some chocolate?"
+(pause)
+Instantly, the Security Checkpoint catches the toxic word "chocolate," blocks the query, prints a critical JSON audit entry to the console, and returns: "Request blocked. Reason: Toxic substance 'chocolate' requested."
+
+Now, let's trigger a device action: "Dispense 100g of food for Max right now."
+(pause)
+Because this is an active feeding operation, the router flags it. Look at the screen—the workflow is paused at the HITL node, prompting: "Smart Pet Nanny requires owner approval to trigger 'extra_treat' for Max. Approve? (yes/no)".
+If I type "yes", the nanny completes the run and prints: "Action approved by owner. Dispensing 100g of food successfully!"
+
+[3:00 — SECURITY & MCP]
+This strict division of responsibilities ensures safety. Our security node blocks toxic foods and prompt injections before the LLM even sees them, logging structured JSON audit events to prevent unauthorized overrides. Meanwhile, our MCP server abstracts complex smart device feeds into clean, standardized API tools.
+
+[3:30 — IMPACT / CLOSE]
+By combining multi-agent delegation with structured safety gates and human verification, Smart Pet Nanny provides a secure, robust, and delightful concierge for the modern pet owner. Thank you!
