@@ -155,3 +155,7 @@ A detailed spoken walkthrough script for presentations is available at [DEMO_SCR
 3. Ensure `.gitignore` is active and prevents pushing `.env` and `.venv/`.
 
 ⚠️ **NEVER push your `.env` file containing API keys to GitHub.**
+
+
+https://github.com/anushka7-sudo/smart-pet-nanny-ADK-Hacthon
+   
