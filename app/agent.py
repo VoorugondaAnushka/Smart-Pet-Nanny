@@ -102,11 +102,15 @@ orchestrator = LlmAgent(
         "Use care_nanny to schedule feeds, query telemetry, or check smart device status.\n"
         "Crucial permissions policy:\n"
         "- If the owner requests extra food, extra treats, or triggers an emergency alert, "
-        "you must set requires_approval=True, identify the pet_name, and set approval_type to "
-        "'extra_treat' or 'emergency_alert' accordingly. For normal telemetry queries or basic advice, requires_approval must be False."
+        "you must set requires_approval to True, identify the pet_name, and set approval_type to "
+        "'extra_treat' or 'emergency_alert' accordingly. For normal telemetry queries or basic advice, requires_approval must be False.\n\n"
+        "You must respond with a JSON object. The JSON object must have the following keys:\n"
+        "- response (string): The main message back to the pet owner.\n"
+        "- requires_approval (boolean): True if this action requires explicit owner confirmation.\n"
+        "- approval_type (string or null): The type of action to approve ('extra_treat' or 'emergency_alert').\n"
+        "- pet_name (string or null): The name of the pet concerned ('Max', 'Luna', or null)."
     ),
-    tools=[AgentTool(pet_profiler), AgentTool(care_nanny)],
-    output_schema=OrchestratorOutput
+    tools=[AgentTool(pet_profiler), AgentTool(care_nanny)]
 )
 
 # Security Checkpoint
@@ -175,18 +179,52 @@ def security_error_node(ctx: Context, node_input: Any) -> Event:
     )
 
 # Routing Decision node
-def decision_router(ctx: Context, node_input: OrchestratorOutput) -> Event:
-    if node_input.requires_approval:
+def decision_router(ctx: Context, node_input: Any) -> Event:
+    import json
+    
+    # Handle both OrchestratorOutput (from unit tests) and string (from LLM)
+    if isinstance(node_input, OrchestratorOutput):
+        output = node_input
+    else:
+        text = str(node_input).strip()
+        # Clean potential markdown wrapping
+        if text.startswith("```json"):
+            text = text[7:]
+        elif text.startswith("```"):
+            text = text[3:]
+        if text.endswith("```"):
+            text = text[:-3]
+        text = text.strip()
+        
+        try:
+            data = json.loads(text)
+        except Exception as e:
+            print(f"[ERROR] Failed to parse JSON from orchestrator: {e}. Raw: {text}")
+            data = {
+                "response": text,
+                "requires_approval": False,
+                "approval_type": None,
+                "pet_name": None
+            }
+            
+        output = OrchestratorOutput(
+            response=data.get("response", ""),
+            requires_approval=data.get("requires_approval", False),
+            approval_type=data.get("approval_type"),
+            pet_name=data.get("pet_name")
+        )
+
+    if output.requires_approval:
         return Event(
-            output=node_input,
+            output=output,
             route="needs_approval",
             state={
-                "approval_type": node_input.approval_type,
-                "pet_name": node_input.pet_name,
-                "orchestrator_response": node_input.response
+                "approval_type": output.approval_type,
+                "pet_name": output.pet_name,
+                "orchestrator_response": output.response
             }
         )
-    return Event(output=node_input.response, route="auto_approved")
+    return Event(output=output.response, route="auto_approved")
 
 # HITL Interruption Node
 async def hitl_check_node(ctx: Context, node_input: OrchestratorOutput) -> AsyncGenerator[Event | RequestInput, None]:
